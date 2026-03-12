@@ -1,41 +1,41 @@
-.vvep-wizard .vvep-wizard__step:not(.active),
-.vvep-wizard .vvep-wizard__wait:not(.active),
-.vvep-wizard .vvep-wizard__submit:not(.active) {
+.polvor-wizard .polvor-wizard__step:not(.active),
+.polvor-wizard .polvor-wizard__wait:not(.active),
+.polvor-wizard .polvor-wizard__submit:not(.active) {
   display: none;
 }
 
-.vvep-wizard .vvep-wizard__step {
+.polvor-wizard .polvor-wizard__step {
   padding: 10px 0;
 }
 
-.vvep-wizard .vvep-wizard__step .input-container {
+.polvor-wizard .polvor-wizard__step .input-container {
   margin-bottom: 15px;
 }
 
-.vvep-wizard .vvep-wizard__step .input-container:last-child {
+.polvor-wizard .polvor-wizard__step .input-container:last-child {
   margin-bottom: 0;
 }
 
-.vvep-wizard .vvep-wizard__step .input-container label {
+.polvor-wizard .polvor-wizard__step .input-container label {
   display: inline-block;
   font-weight: bold;
   margin-bottom: 5px;
 }
 
-.vvep-wizard .vvep-wizard__step .input-container label #vvep-reloadPosts {
+.polvor-wizard .polvor-wizard__step .input-container label #polvor-reloadPosts {
   color: #8214ff;
   -webkit-transition: all .3s ease;
   transition: all .3s ease;
 }
 
-.vvep-wizard .vvep-wizard__step .input-container label #vvep-reloadPosts:hover {
+.polvor-wizard .polvor-wizard__step .input-container label #polvor-reloadPosts:hover {
   -webkit-filter: brightness(1.2);
           filter: brightness(1.2);
   -webkit-transform: scale(1.1);
           transform: scale(1.1);
 }
 
-.vvep-wizard .vvep-wizard__step .input-container input, .vvep-wizard .vvep-wizard__step .input-container select {
+.polvor-wizard .polvor-wizard__step .input-container input, .polvor-wizard .polvor-wizard__step .input-container select {
   display: block;
   min-width: 250px;
   max-width: 100%;

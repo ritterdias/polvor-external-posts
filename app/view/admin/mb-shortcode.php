@@ -8,19 +8,19 @@ $domain     = $sc->__get('domain');
    <tbody>
       <tr>
          <th scope="row">
-            <label for="_vvep-domain">Domínio</label>
+            <label for="_polvor-domain">Domínio</label>
          </th>
          <td style="display: flex">
-            <input type="text" class="large-text" name="_vvep[domain]" id="_vvep-domain" value="<?= $domain ?>" required>
-            <button class="button button-primary" id="vvep-testConnection">Testar Conexão</button>
+            <input type="text" class="large-text" name="_polvor[domain]" id="_polvor-domain" value="<?= $domain ?>" required>
+            <button class="button button-primary" id="polvor-testConnection">Testar Conexão</button>
          </td>
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="vvpe-post_type">Tipo de Post</label>
+            <label for="polvor-post_type">Tipo de Post</label>
          </th>
          <td>
-            <select style="width: 99%" name="_vvep[type]" id="vvpe-post_type" required>
+            <select style="width: 99%" name="_polvor[type]" id="polvor-post_type" required>
                <option value="" hidden>Selecione</option>
                <?php if ($domain) : ?>
                   <?php $terms = ExternalPostsApi::getPostTypes($domain); ?>
@@ -35,10 +35,10 @@ $domain     = $sc->__get('domain');
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[updatePeriod]">Tempo de atualização</label>
+            <label for="_polvor[updatePeriod]">Tempo de atualização</label>
          </th>
          <td>
-            <select style="width: 99%" name="_vvep[updatePeriod]" id="_vvep[updatePeriod]" required>
+            <select style="width: 99%" name="_polvor[updatePeriod]" id="_polvor[updatePeriod]" required>
                <option value="" hidden>Selecione</option>
                <?php $current = $sc->__get('updatePeriod') ?>
                <option <?php selected($current, HOUR_IN_SECONDS / 2) ?> value="<?= HOUR_IN_SECONDS / 2 ?>">30 minutos</option>
@@ -52,29 +52,29 @@ $domain     = $sc->__get('domain');
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[search]">Termo de busca</label>
+            <label for="_polvor[search]">Termo de busca</label>
          </th>
          <td>
-            <input type="text" class="large-text" name="_vvep[search]" id="_vvep[search]" value="<?= $sc->__get('search') ?>">
+            <input type="text" class="large-text" name="_polvor[search]" id="_polvor[search]" value="<?= $sc->__get('search') ?>">
             <small>Utilize para retornar apenas os resultados que contenham o termo acima. Deixe em branco para não utilizar.</small>
          </td>
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[categories]">Categorias</label>
+            <label for="_polvor[categories]">Categorias</label>
          </th>
          <td>
-            <input type="text" class="large-text" name="_vvep[categories]" id="_vvep[categories]" value="<?= $sc->__get('categories') ?>">
+            <input type="text" class="large-text" name="_polvor[categories]" id="_polvor[categories]" value="<?= $sc->__get('categories') ?>">
             <small>Utilize somente no tipo "POST". Separar por virgulas sem espaços.</small>
          </td>
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[style]">Estilo</label>
+            <label for="_polvor[style]">Estilo</label>
          </th>
          <td>
             <?php $currentStyle = $sc->__get('style') ?: 'grid'; ?>
-            <select name="_vvep[style]" id="_vvep[style]" class="large-text" style="width: 99%" required>
+            <select name="_polvor[style]" id="_polvor[style]" class="large-text" style="width: 99%" required>
                <option value="" hidden>Selecione</option>
                <option <?php selected('slider', $currentStyle) ?> value="slider">Slider</option>
                <option <?php selected('grid', $currentStyle) ?> value="grid">Grid</option>
@@ -83,36 +83,36 @@ $domain     = $sc->__get('domain');
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[per_page]">Quantidade de Posts (total)</label>
+            <label for="_polvor[per_page]">Quantidade de Posts (total)</label>
          </th>
          <td>
-            <input type="number" class="large-text" name="_vvep[per_page]" id="_vvep[per_page]" min="1" step="1" value="<?= $sc->__get('per_page') ?>" required>
+            <input type="number" class="large-text" name="_polvor[per_page]" id="_polvor[per_page]" min="1" step="1" value="<?= $sc->__get('per_page') ?>" required>
          </td>
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[col_lg]">Quantidade de colunas (desktop)</label>
+            <label for="_polvor[col_lg]">Quantidade de colunas (desktop)</label>
          </th>
          <td>
-            <input type="number" class="large-text" name="_vvep[col_lg]" id="_vvep[col_lg]" min="1" step="1" max="6" value="<?= $sc->__get('col_lg') ?>" required>
+            <input type="number" class="large-text" name="_polvor[col_lg]" id="_polvor[col_lg]" min="1" step="1" max="6" value="<?= $sc->__get('col_lg') ?>" required>
             <small>Min: 1 | Max: 6</small>
          </td>
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[col_sm]">Quantidade de colunas (mobile)</label>
+            <label for="_polvor[col_sm]">Quantidade de colunas (mobile)</label>
          </th>
          <td>
-            <input type="number" class="large-text" name="_vvep[col_sm]" id="_vvep[col_sm]" min="1" step="1" max="6" value="<?= $sc->__get('col_sm') ?>" required>
+            <input type="number" class="large-text" name="_polvor[col_sm]" id="_polvor[col_sm]" min="1" step="1" max="6" value="<?= $sc->__get('col_sm') ?>" required>
             <small>Min: 1 | Max: 6</small>
          </td>
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
-            <label for="_vvep[extra_classes]">Classes</label>
+            <label for="_polvor[extra_classes]">Classes</label>
          </th>
          <td>
-            <input type="text" class="large-text" name="_vvep[extra_classes]" id="_vvep[extra_classes]" value="<?= $sc->__get('classes') ?>">
+            <input type="text" class="large-text" name="_polvor[extra_classes]" id="_polvor[extra_classes]" value="<?= $sc->__get('classes') ?>">
             <small>Separe as classes apenas por um espaço</small>
          </td>
       </tr>
@@ -122,25 +122,25 @@ $domain     = $sc->__get('domain');
          </th>
          <td>
             <?php $display = $sc->__get('display') ? $sc->__get('display') : []; ?>
-            <input <?php checked(in_array('post_thumbnail', $display)) ?> type="checkbox" name="_vvep[display][post_thumbnail]" id="_vvep[display][post_thumbnail]">
-            <label for="_vvep[display][post_thumbnail]">Imagem destacada</label><br>
+            <input <?php checked(in_array('post_thumbnail', $display)) ?> type="checkbox" name="_polvor[display][post_thumbnail]" id="_polvor[display][post_thumbnail]">
+            <label for="_polvor[display][post_thumbnail]">Imagem destacada</label><br>
 
-            <input <?php checked(in_array('post_title', $display)) ?> type="checkbox" name="_vvep[display][post_title]" id="_vvep[display][post_title]">
-            <label for="_vvep[display][post_title]">Título</label><br>
-            <input <?php checked(in_array('short_description', $display)) ?> type="checkbox" name="_vvep[display][short_description]" id="_vvep[display][short_description]">
-            <label for="_vvep[display][short_description]">Descricao curta (50 caracteres)</label><br>
+            <input <?php checked(in_array('post_title', $display)) ?> type="checkbox" name="_polvor[display][post_title]" id="_polvor[display][post_title]">
+            <label for="_polvor[display][post_title]">Título</label><br>
+            <input <?php checked(in_array('short_description', $display)) ?> type="checkbox" name="_polvor[display][short_description]" id="_polvor[display][short_description]">
+            <label for="_polvor[display][short_description]">Descricao curta (50 caracteres)</label><br>
 
-            <input <?php checked(in_array('post_category', $display)) ?> type="checkbox" name="_vvep[display][post_category]" id="_vvep[display][post_category]">
-            <label for="_vvep[display][post_category]">Categoria do post (badge)</label><br>
+            <input <?php checked(in_array('post_category', $display)) ?> type="checkbox" name="_polvor[display][post_category]" id="_polvor[display][post_category]">
+            <label for="_polvor[display][post_category]">Categoria do post (badge)</label><br>
 
-            <input <?php checked(in_array('post_content', $display)) ?> type="checkbox" name="_vvep[display][post_content]" id="_vvep[display][post_content]">
-            <label for="_vvep[display][post_content]">Conteúdo do Post</label><br>
+            <input <?php checked(in_array('post_content', $display)) ?> type="checkbox" name="_polvor[display][post_content]" id="_polvor[display][post_content]">
+            <label for="_polvor[display][post_content]">Conteúdo do Post</label><br>
 
-            <input <?php checked(in_array('excerpt', $display)) ?> type="checkbox" name="_vvep[display][excerpt]" id="_vvep[display][excerpt]">
-            <label for="_vvep[display][excerpt]">Descrição do Post</label><br>
+            <input <?php checked(in_array('excerpt', $display)) ?> type="checkbox" name="_polvor[display][excerpt]" id="_polvor[display][excerpt]">
+            <label for="_polvor[display][excerpt]">Descrição do Post</label><br>
 
-            <input <?php checked(in_array('button', $display)) ?> type="checkbox" name="_vvep[display][button]" id="_vvep[display][button]">
-            <label for="_vvep[display][button]">Botão de ver mais</label><br>
+            <input <?php checked(in_array('button', $display)) ?> type="checkbox" name="_polvor[display][button]" id="_polvor[display][button]">
+            <label for="_polvor[display][button]">Botão de ver mais</label><br>
          </td>
       </tr>
    </tbody>

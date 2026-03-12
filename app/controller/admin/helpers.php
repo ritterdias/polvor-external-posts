@@ -3,19 +3,19 @@
 function getExternalPostsAdminPageUrl(string $page): string
 {
     $page = sanitize_title($page);
-    $base = admin_url('admin.php?page=vv-external-posts-' . $page);
+    $base = admin_url('admin.php?page=polvor-external-posts-' . $page);
     return $base;
 }
 
-function vv_displayExternalPostsAdminView(): void
+function polvor_displayExternalPostsAdminView(): void
 {   
     $endpoint = (isset($_GET['page'])) ? $_GET['page'] : null;
     if(!$endpoint) return;
 
-    $slug = str_replace('vv-external-posts-', '', $endpoint);
-    $slug = ($slug === 'vv-external-posts') ? 'instructions' : $slug;
+    $slug = str_replace('polvor-external-posts-', '', $endpoint);
+    $slug = ($slug === 'polvor-external-posts') ? 'instructions' : $slug;
     
-    $file = VVEP_PATH . '/app/view/admin/'. $slug .'.php';
+    $file = POLVOR_PATH . '/app/view/admin/'. $slug .'.php';
 
     if(file_exists($file)): 
         require_once $file;
@@ -26,5 +26,5 @@ function vv_displayExternalPostsAdminView(): void
 
 function displayShortcodeConfigMetaBox(): void
 {
-    require_once VVEP_PATH . '/app/view/admin/mb-shortcode.php';
+    require_once POLVOR_PATH . '/app/view/admin/mb-shortcode.php';
 }

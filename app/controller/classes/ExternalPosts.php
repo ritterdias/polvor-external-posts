@@ -3,10 +3,10 @@
 class ExternalPosts 
 {
     private const OPTIONS  = [
-        'domain'            => 'vvep_domain',
-        'postType'          => 'vvep_post_type',
-        'postTypeEndpoint'  => 'vvep_post_type',
-        'updatePeriod'      => 'vvep_update_period',
+        'domain'            => 'polvor_domain',
+        'postType'          => 'polvor_post_type',
+        'postTypeEndpoint'  => 'polvor_post_type',
+        'updatePeriod'      => 'polvor_update_period',
     ];
 
     public function __get(string $prop)
@@ -101,14 +101,14 @@ class ExternalPosts
     {
         global $wpdb;        
         $table = $wpdb->prefix . 'options';
-        $req   = "DELETE FROM $table WHERE `option_name` LIKE '%vvep_posts_cache%'";
+        $req   = "DELETE FROM $table WHERE `option_name` LIKE '%polvor_posts_cache%'";
 
         $wpdb->query($req);
     }
 
     private function getPostsCache(int $per_page = null, string $search = null, string $categories = null): array
     {
-        $cache  = 'vvep_posts_cache';
+        $cache  = 'polvor_posts_cache';
         $cache .= ($per_page) ? '_per_page_' . $per_page : '';
         $cache .= ($search) ? '_search_' . $search : '';
         $cache .= ($categories) ? '_categories_' . $categories : '';
@@ -119,7 +119,7 @@ class ExternalPosts
 
     private function setPostsCache(array $posts, int $per_page = null, string $search = null, string $categories = null): bool
     {
-        $cache  = 'vvep_posts_cache';
+        $cache  = 'polvor_posts_cache';
         $cache .= ($per_page) ? '_per_page_' . $per_page : '';
         $cache .= ($search) ? '_search_' . $search : '';
         $cache .= ($categories) ? '_categories_' . $categories : '';

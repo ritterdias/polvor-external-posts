@@ -2,11 +2,11 @@
   display: none;
 }
 
-#vvep-reloadPosts {
+#polvor-reloadPosts {
   color: #8214ff;
   transition: all 0.3s ease;
 }
-#vvep-reloadPosts:hover {
+#polvor-reloadPosts:hover {
   filter: brightness(1.2);
   transform: scale(1.1);
 }

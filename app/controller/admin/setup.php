@@ -1,29 +1,42 @@
 <?php defined('ABSPATH') || exit('No direct script access allowed');
 
-add_action('admin_enqueue_scripts', 'vvep_registerExternalPostsAdminAssets', 99);
-function vvep_registerExternalPostsAdminAssets(): void
+add_action('admin_enqueue_scripts', 'polvor_registerExternalPostsAdminAssets', 99);
+function polvor_registerExternalPostsAdminAssets(): void
 {
-   $base = plugin_dir_url(VVEP_FILE) . '/app/assets/admin';
-   $ver  = $_SERVER['REMOTE_ADDR'] === '::1' ? uniqid() : VVEP_VERSION;
+   $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+   if (!$screen) return;
 
-   wp_enqueue_style('vvep-main', $base . '/css/dist/admin.min.css', [], $ver);
-   wp_enqueue_script('vvep-main', $base . '/js/dist/admin.prod.js', ['jquery'], $ver, true);
-   wp_localize_script('vvep-main', 'vvepData', [
+   $screenId = (string) $screen->id;
+   $postType = (string) $screen->post_type;
+   $isPolvorScreen = (
+      strpos($screenId, 'polvor-external-posts') !== false ||
+      strpos($screenId, 'polvor_shortcode') !== false ||
+      $postType === 'polvor_shortcode'
+   );
+
+   if (!$isPolvorScreen) return;
+
+   $base = plugin_dir_url(POLVOR_FILE) . '/app/assets/admin';
+   $ver  = $_SERVER['REMOTE_ADDR'] === '::1' ? uniqid() : POLVOR_VERSION;
+
+   wp_enqueue_style('polvor-main', $base . '/css/dist/admin.min.css', [], $ver);
+   wp_enqueue_script('polvor-main', $base . '/js/dist/admin.prod.js', ['jquery'], $ver, true);
+    wp_localize_script('polvor-main', 'polvorData', [
       'ajaxUrl' => admin_url('admin-ajax.php')
    ]);
 }
 
-add_action('admin_menu', 'vvep_registerExternalPostsAdminPages');
-function vvep_registerExternalPostsAdminPages(): void
+add_action('admin_menu', 'polvor_registerExternalPostsAdminPages');
+function polvor_registerExternalPostsAdminPages(): void
 {
-   $slug = 'vv-external-posts';
+   $slug = 'polvor-external-posts';
 
    add_menu_page(
       'Introdução aos Posts Externos',
       'Posts Externos',
       'manage_options',
       $slug,
-      'vv_displayExternalPostsAdminView',
+      'polvor_displayExternalPostsAdminView',
       'dashicons-rss'
    );
 
@@ -32,15 +45,15 @@ function vvep_registerExternalPostsAdminPages(): void
       'Shortcodes',
       'Shortcodes',
       'manage_options',
-      'edit.php?post_type=vvep_shortcode'
+      'edit.php?post_type=polvor_shortcode'
    );
 }
 
-add_action('init', 'vvep_registerPostType', 0);
-function vvep_registerPostType(): void
+add_action('init', 'polvor_registerPostType', 0);
+function polvor_registerPostType(): void
 {
    $labels =  [
-      'name'                  => _x('VVEP - Shortcodes', 'Post Type General Name'),
+      'name'                  => _x('polvor - Shortcodes', 'Post Type General Name'),
       'singular_name'         => _x('Shortcode', 'Post Type Singular Name'),
       'menu_name'             => __('Shortcodes'),
    ];
@@ -51,7 +64,7 @@ function vvep_registerPostType(): void
       'hierarchical'          => false,
       'public'                => false,
       'show_ui'               => true,
-      'show_in_menu'          => 'admin.php?page=vv-external-posts',
+      'show_in_menu'          => 'admin.php?page=polvor-external-posts',
       'show_in_admin_bar'     => false,
       'show_in_nav_menus'     => false,
       'can_export'            => false,
@@ -60,22 +73,22 @@ function vvep_registerPostType(): void
       'publicly_queryable'    => false,
       'capability_type'       => 'page',
    ];
-   register_post_type('vvep_shortcode', $args);
+   register_post_type('polvor_shortcode', $args);
 }
 
-add_action('add_meta_boxes', 'vvep_registerPostTypeMetaBoxes');
-function vvep_registerPostTypeMetaBoxes(): void
+add_action('add_meta_boxes', 'polvor_registerPostTypeMetaBoxes');
+function polvor_registerPostTypeMetaBoxes(): void
 {
    add_meta_box(
-      'vvep-config',
+      'polvor-config',
       'Configurações do Shortcode',
       'displayShortcodeConfigMetaBox',
-      'vvep_shortcode'
+      'polvor_shortcode'
    );
 }
 
-add_filter('manage_vvep_shortcode_posts_columns', 'vvep_registerShortcodeColumns');
-function vvep_registerShortcodeColumns(array $cols)
+add_filter('manage_polvor_shortcode_posts_columns', 'polvor_registerShortcodeColumns');
+function polvor_registerShortcodeColumns(array $cols)
 {
    $cols = [
       'cb'         => $cols['cb'],
@@ -89,8 +102,8 @@ function vvep_registerShortcodeColumns(array $cols)
    return $cols;
 }
 
-add_action('manage_vvep_shortcode_posts_custom_column', 'vvep_populateShortcodeColumns', 10, 2);
-function vvep_populateShortcodeColumns($col, $post_id)
+add_action('manage_polvor_shortcode_posts_custom_column', 'polvor_populateShortcodeColumns', 10, 2);
+function polvor_populateShortcodeColumns($col, $post_id)
 {
    $sc = new ExternalPostsShortcode($post_id);
 

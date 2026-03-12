@@ -1,7 +1,7 @@
 <?php defined('ABSPATH') || exit('No direct script access allowed');
 
-add_filter('vvep_check_wizard_step_domain', 'vvep_checkExternalDomain', 10, 2);
-function vvep_checkExternalDomain(array $res, array $userData): array
+add_filter('polvor_check_wizard_step_domain', 'polvor_checkExternalDomain', 10, 2);
+function polvor_checkExternalDomain(array $res, array $userData): array
 {
    $domain     = esc_url($userData['domain']);
    $terms      = ExternalPostsApi::getPostTypes($domain);
@@ -15,19 +15,19 @@ function vvep_checkExternalDomain(array $res, array $userData): array
       foreach ($terms as $k => $v) $options[$v['rest_base']] = $v['name'];
 
       $res['is_valid']  = true;
-      $res['input']     = 'vvpe-post_type';
+      $res['input']     = 'polvor-post_type';
       $res['options']   = $options;
    endif;
 
    return $res;
 }
 
-add_action('save_post_vvep_shortcode', 'vvep_saveShortcodeAtts');
-function vvep_saveShortcodeAtts(int $postId): void
+add_action('save_post_polvor_shortcode', 'polvor_saveShortcodeAtts');
+function polvor_saveShortcodeAtts(int $postId): void
 {
-   if (!isset($_POST['_vvep'])) return;
+   if (!isset($_POST['_polvor'])) return;
 
-   $data = $_POST['_vvep'];
+   $data = $_POST['_polvor'];
    $sc   = new ExternalPostsShortcode($postId);
 
    $sc->__set('style', sanitize_text_field($data['style']));
@@ -58,6 +58,6 @@ add_action('find_posts_api', 'find_posts_api', 10, 3);
 function find_posts_api($data) {
    error_log(print_r("find_posts_api ".json_encode($data), true));
    $sc     = new ExternalPostsShortcode((int) $data['ID']); // usado na view
-   $vvep   = new ExternalPostsApi($sc->__get('domain'), $sc->__get('type'), $sc->__get('updatePeriod'), $data['ID']);
-   $vvep->getPostsJob($sc->__get('per_page'), $sc->__get('search'), $sc->__get('categories')); // usado na view
+   $polvor   = new ExternalPostsApi($sc->__get('domain'), $sc->__get('type'), $sc->__get('updatePeriod'), $data['ID']);
+   $polvor->getPostsJob($sc->__get('per_page'), $sc->__get('search'), $sc->__get('categories')); // usado na view
 }

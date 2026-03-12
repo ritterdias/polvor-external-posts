@@ -1,6 +1,6 @@
 (function () {
-  const $testConnection = document.querySelector("#vvep-testConnection");
-  const $domainInput   = document.querySelector('#_vvep-domain');
+  const $testConnection = document.querySelector("#polvor-testConnection");
+  const $domainInput   = document.querySelector('#_polvor-domain');
   const $cleanCache = document.querySelector("#clearExternalPostsCache");
 
   if ($testConnection) {
@@ -10,11 +10,11 @@
       $testConnection.innerText = 'Aguarde...';
       $testConnection.disabled  = true;
       const data = new FormData();
-      data.append('action', 'vvep_setting_wizard');
+      data.append('action', 'polvor_setting_wizard');
       data.append('step', 'domain');
       data.append('domain', $domainInput.value); 
 
-      fetch(vvepData.ajaxUrl, {
+      fetch(polvorData.ajaxUrl, {
         method: "POST",
         credentials: "same-origin",
         body: data,
@@ -53,9 +53,9 @@
       $cleanCache.disabled = true;
       $cleanCache.innerText = "Limpando cache...";
       const data = new FormData();
-      data.append("action", "vvep_remove_cache");
+      data.append("action", "polvor_remove_cache");
 
-      fetch(vvepData.ajaxUrl, {
+      fetch(polvorData.ajaxUrl, {
         method: "POST",
         credentials: "same-origin",
         body: data,

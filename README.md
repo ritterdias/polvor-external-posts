@@ -22,8 +22,8 @@ Plugin WordPress para exibir posts de sites externos de forma simples, via short
 
 Você pode sobrescrever o template no tema, usando:
 
-- `/seu-tema/vverner/vvep-grid-ID_DO_SHORTCODE.php`
-- `/seu-tema/vverner/vvep-grid.php`
+- `/seu-tema/polvor/polvor-grid-ID_DO_SHORTCODE.php`
+- `/seu-tema/polvor/polvor-grid.php`
 
 ## Autor
 

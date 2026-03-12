@@ -1,6 +1,6 @@
 "use strict";
 
-var $sliders = document.querySelectorAll('.vvep__slider');
+var $sliders = document.querySelectorAll('.polvor__slider');
 
 if ($sliders) {
   $sliders.forEach(function (el) {

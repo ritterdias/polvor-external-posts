@@ -7,7 +7,7 @@
  * Version: 1.0.1
  */
 
-define('VVEP_FILE', __FILE__);
-define('VVEP_PATH', __DIR__);
-define('VVEP_VERSION', '1.0.1');
-require_once VVEP_PATH . '/app/init.php';
+define('POLVOR_FILE', __FILE__);
+define('POLVOR_PATH', __DIR__);
+define('POLVOR_VERSION', '1.0.1');
+require_once POLVOR_PATH . '/app/init.php';

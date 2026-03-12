@@ -9,8 +9,8 @@ $badgeColor: #00a6d6;
     width: (100% / $colCount);
 }
 
-.vvep__container {
-    .vvep__row {  
+.polvor__container {
+    .polvor__row {  
         display: flex;
         flex-flow: row wrap;
         justify-content: stretch;
@@ -19,15 +19,15 @@ $badgeColor: #00a6d6;
         margin-right: - $gap / 2;
         height: 100%;
 
-        &.vvep__slider {
+        &.polvor__slider {
             display: block;
 
-            .vvep__col {
+            .polvor__col {
                 margin-bottom: 0;
             }
         } 
 
-        .vvep__col {
+        .polvor__col {
             padding: 0 $gap / 2;
             margin-bottom: $gap;
 
@@ -50,7 +50,7 @@ $badgeColor: #00a6d6;
         }
     }
     
-    .vvep__box {
+    .polvor__box {
         box-sizing: border-box;
         border-radius: 16px;
         overflow: visible;
@@ -63,7 +63,7 @@ $badgeColor: #00a6d6;
             padding: 0;
         }
 
-        .vvep__box-image {
+        .polvor__box-image {
             border-radius: 28px;
             overflow: hidden;
             margin-bottom: 16px;
@@ -81,7 +81,7 @@ $badgeColor: #00a6d6;
             }
         }
 
-        .vvep__box-content {
+        .polvor__box-content {
             padding: 0 4px;
             background: transparent;
             flex-grow: 1;
@@ -89,7 +89,7 @@ $badgeColor: #00a6d6;
             font-size: 1.25rem;
             line-height: 1.45;
 
-            .vvep__box-title {
+            .polvor__box-title {
                 margin-bottom: 10px;
 
                 h4 {
@@ -112,13 +112,13 @@ $badgeColor: #00a6d6;
                 }
             }
 
-            .vvep__box-description {
+            .polvor__box-description {
                 p {
                     margin-bottom: 12px;
                 }
             }
 
-            .vvep__box-short-description {
+            .polvor__box-short-description {
                 margin: 0 0 8px;
                 color: #000;
                 font-family: "Inter", sans-serif;
@@ -126,7 +126,7 @@ $badgeColor: #00a6d6;
                 line-height: 1.4;
             }
 
-            .vvep__box-category {
+            .polvor__box-category {
                 display: inline-block;
                 background-color: $badgeColor;
                 color: #fff;
@@ -137,7 +137,7 @@ $badgeColor: #00a6d6;
                 margin: 0 0 12px;
             }
 
-            .vvep__box-btn {
+            .polvor__box-btn {
                 padding: 10px 24px;
                 color: #fff;
                 background-color: $primaryColor;

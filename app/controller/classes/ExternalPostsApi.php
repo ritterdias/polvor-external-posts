@@ -115,7 +115,7 @@ class ExternalPostsApi
       error_log(date('d/m/Y h:i:s')." - Executou deletePostsCache \n", 3, "/var/www/html/wp-content/debug.log");
       global $wpdb;
       $table = $wpdb->prefix . 'options';
-      $req   = "DELETE FROM $table WHERE `option_name` LIKE '%vvep_posts_cache%'";
+      $req   = "DELETE FROM $table WHERE `option_name` LIKE '%polvor_posts_cache%'";
 
       $wpdb->query($req);
    }
@@ -155,7 +155,7 @@ class ExternalPostsApi
 
    private function getCacheNameJob(): string
    {
-      $cacheName  = 'vvep_posts_cache';
+      $cacheName  = 'polvor_posts_cache';
       $cacheName .= '_period_validate';
       $cacheName .= '_' . $this->ID;
 
@@ -164,7 +164,7 @@ class ExternalPostsApi
 
    private function getCacheName(): string
    {
-      $cacheName  = 'vvep_posts_cache';
+      $cacheName  = 'polvor_posts_cache';
       $cacheName .= '_' . $this->getDomainHost();
       $cacheName .= '_' . $this->type;
       $cacheName .= '_' . $this->ID;

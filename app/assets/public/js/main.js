@@ -1,4 +1,4 @@
-const $sliders = document.querySelectorAll('.vvep__slider');
+const $sliders = document.querySelectorAll('.polvor__slider');
  
 if($sliders) {
     $sliders.forEach(el => {

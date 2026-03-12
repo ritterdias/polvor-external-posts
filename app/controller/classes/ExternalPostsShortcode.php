@@ -23,18 +23,18 @@ class ExternalPostsShortcode
 
    public function __get(string $prop)
    {
-      $meta = get_post_meta($this->ID, 'vvep-' . $prop, true);
+      $meta = get_post_meta($this->ID, 'polvor-' . $prop, true);
       return ($meta) ? $meta : null;
    }
 
    public function __set(string $prop, $value)
    {
-      update_post_meta($this->ID, 'vvep-' . $prop, $value);
+      update_post_meta($this->ID, 'polvor-' . $prop, $value);
    }
 
    public function __toString()
    {
-      $code = '[vvep-grid id="' . $this->ID . '"]';
+      $code = '[polvor-grid id="' . $this->ID . '"]';
       return $code;
    }
 }
