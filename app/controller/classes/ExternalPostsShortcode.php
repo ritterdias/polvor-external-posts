@@ -5,15 +5,16 @@ class ExternalPostsShortcode
    public $ID;
 
    private const META = [
-      'style'     => 'text',
-      'per_page'  => 'int',
-      'col_lg'    => 'int',
-      'col_sm'    => 'int',
-      'classes'   => 'text',
-      'display'   => 'text',
-      'domain'    => 'url',
-      'type'      => 'text',
-      'updatePeriod'   => 'int',
+      'style'      => 'text',
+      'theme'      => 'text',
+      'per_page'   => 'int',
+      'col_lg'     => 'int',
+      'col_sm'     => 'int',
+      'classes'    => 'text',
+      'display'    => 'text',
+      'domain'     => 'url',
+      'type'       => 'text',
+      'updatePeriod' => 'int',
    ];
 
    public function __construct(int $id)

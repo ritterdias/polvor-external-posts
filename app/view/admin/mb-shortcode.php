@@ -83,6 +83,18 @@ $domain     = $sc->__get('domain');
       </tr>
       <tr class="<?= $domain ? '' : 'after-domain'; ?>">
          <th scope="row">
+            <label for="_polvor[theme]">Tema</label>
+         </th>
+         <td>
+            <?php $currentTheme = $sc->__get('theme') ?: 'consigaz'; ?>
+            <select name="_polvor[theme]" id="_polvor[theme]" class="large-text" style="width: 99%">
+               <option <?php selected('consigaz', $currentTheme) ?> value="consigaz">Consigaz</option>
+               <option <?php selected('artools', $currentTheme) ?> value="artools">Artools</option>
+            </select>
+         </td>
+      </tr>
+      <tr class="<?= $domain ? '' : 'after-domain'; ?>">
+         <th scope="row">
             <label for="_polvor[per_page]">Quantidade de Posts (total)</label>
          </th>
          <td>

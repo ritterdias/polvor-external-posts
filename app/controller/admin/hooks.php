@@ -32,6 +32,8 @@ function polvor_saveShortcodeAtts(int $postId): void
 
    $style = !empty($data['style']) ? sanitize_text_field($data['style']) : 'grid';
    $sc->__set('style', $style);
+   $theme = !empty($data['theme']) ? sanitize_text_field($data['theme']) : 'consigaz';
+   $sc->__set('theme', $theme);
    $sc->__set('domain', sanitize_text_field($data['domain']));
    $sc->__set('type', sanitize_text_field($data['type']));
    $sc->__set('updatePeriod', (int) $data['updatePeriod']);

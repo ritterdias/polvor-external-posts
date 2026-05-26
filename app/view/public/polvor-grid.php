@@ -4,6 +4,7 @@
     $display = is_array($display) ? $display : [];
     $classes = trim((string) $sc->__get('classes'));
     $style = $sc->__get('style') ?: 'grid';
+    $theme = $sc->__get('theme') ?: 'consigaz';
 
     if (!function_exists('polvor_excerpt_short')) {
         function polvor_excerpt_short(string $html): string
@@ -18,11 +19,35 @@
         }
     }
     ?>
-    <div class="polvor__container <?= esc_attr($classes) ?>" id="polvor-<?= (int) $sc->ID ?>">
+    <div class="polvor__container polvor__theme--<?= esc_attr($theme) ?> <?= esc_attr($classes) ?>" id="polvor-<?= (int) $sc->ID ?>">
         <div class="polvor__row <?= ($style === 'slider' && count($posts) > 3) ? 'polvor__slider' : '' ?>">
             <?php if(!empty($posts)): ?>
                 <?php foreach ($posts as $post): ?>
                     <div class="polvor__col large-<?= (int) $sc->__get('col_lg') ?> small-<?= (int) $sc->__get('col_sm') ?>">
+
+                        <?php if($theme === 'artools'): ?>
+
+                        <div class="polvor__box polvor__box--artools" id="polvor-post-<?= (int) $post->ID ?>">
+                            <?php if($post->post_thumbnail && in_array('post_thumbnail', $display)): ?>
+                                <img class="polvor__artools-img"
+                                     src="<?= esc_url($post->post_thumbnail->url) ?>"
+                                     alt="<?= esc_attr($post->post_thumbnail->alt_text ? $post->post_thumbnail->alt_text : $post->post_thumbnail->title) ?>"
+                                     loading="lazy" decoding="async">
+                            <?php endif; ?>
+                            <?php if(in_array('post_title', $display)): ?>
+                                <div class="polvor__artools-content">
+                                    <h4 class="polvor__artools-title">
+                                        <a href="<?= esc_url($post->permalink) ?>" target="_blank" rel="noopener"><?= wp_kses_post($post->post_title) ?></a>
+                                    </h4>
+                                </div>
+                            <?php endif; ?>
+                            <div class="polvor__artools-footer">
+                                <a href="<?= esc_url($post->permalink) ?>" target="_blank" class="polvor__artools-btn" rel="noopener">LER MAIS</a>
+                            </div>
+                        </div>
+
+                        <?php else: ?>
+
                         <div class="polvor__box" id="polvor-post-<?= (int) $post->ID ?>">
                             <?php if($post->post_thumbnail && in_array('post_thumbnail', $display)): ?>
                                 <div class="polvor__box-image">
@@ -61,10 +86,13 @@
                                     <?php if(in_array('button', $display)): ?>
                                         <a href="<?= esc_url($post->permalink) ?>" target="_blank" class="polvor__box-btn" rel="noopener">Leia agora</a>
                                     <?php endif; ?>
-                                        
+
                                 </div>
                             </div>
                         </div>
+
+                        <?php endif; ?>
+
                     </div>
                 <?php endforeach; ?>
             <?php else : ?>
