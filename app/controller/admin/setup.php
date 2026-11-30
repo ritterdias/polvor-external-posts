@@ -1,124 +1,176 @@
-<?php defined('ABSPATH') || exit('No direct script access allowed');
+<?php defined('ABSPATH') || exit;
 
-add_action('admin_enqueue_scripts', 'polvor_registerExternalPostsAdminAssets', 99);
+add_action('admin_enqueue_scripts', 'polvor_registerExternalPostsAdminAssets', 20);
 function polvor_registerExternalPostsAdminAssets(): void
 {
-   $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-   if (!$screen) return;
+   if (!polvor_isPluginScreen()) {
+      return;
+   }
 
-   $screenId = (string) $screen->id;
-   $postType = (string) $screen->post_type;
-   $isPolvorScreen = (
-      strpos($screenId, 'polvor-external-posts') !== false ||
-      strpos($screenId, 'polvor_shortcode') !== false ||
-      $postType === 'polvor_shortcode'
-   );
+   $ver = polvor_asset_version();
 
-   if (!$isPolvorScreen) return;
+   wp_enqueue_style('wp-color-picker');
+   wp_enqueue_style('polvor-admin', polvor_asset_url('admin/css/admin.css'), [], $ver);
+   wp_enqueue_script('polvor-admin', polvor_asset_url('admin/js/admin.js'), ['wp-color-picker'], $ver, true);
 
-   $base = plugin_dir_url(POLVOR_FILE) . '/app/assets/admin';
-   $ver  = $_SERVER['REMOTE_ADDR'] === '::1' ? uniqid() : POLVOR_VERSION;
-
-   wp_enqueue_style('polvor-main', $base . '/css/dist/admin.min.css', [], $ver);
-   wp_enqueue_script('polvor-main', $base . '/js/dist/admin.prod.js', ['jquery'], $ver, true);
-    wp_localize_script('polvor-main', 'polvorData', [
-      'ajaxUrl' => admin_url('admin-ajax.php')
+   wp_localize_script('polvor-admin', 'polvorData', [
+      'ajaxUrl' => admin_url('admin-ajax.php'),
+      'nonce'   => wp_create_nonce('polvor_admin'),
    ]);
 }
 
-add_action('admin_menu', 'polvor_registerExternalPostsAdminPages');
+add_action('admin_menu', 'polvor_registerExternalPostsAdminPages', 9);
 function polvor_registerExternalPostsAdminPages(): void
 {
-   $slug = 'polvor-external-posts';
-
    add_menu_page(
-      'Introdução aos Posts Externos',
       'Posts Externos',
-      'manage_options',
-      $slug,
+      'Posts Externos',
+      'edit_pages',
+      'polvor-external-posts',
       'polvor_displayExternalPostsAdminView',
-      'dashicons-rss'
+      'dashicons-rss',
+      58
    );
 
    add_submenu_page(
-      $slug,
-      'Shortcodes',
-      'Shortcodes',
-      'manage_options',
-      'edit.php?post_type=polvor_shortcode'
+      'polvor-external-posts',
+      'Posts Externos',
+      'Painel',
+      'edit_pages',
+      'polvor-external-posts',
+      'polvor_displayExternalPostsAdminView'
    );
 }
 
-add_action('init', 'polvor_registerPostType', 0);
-function polvor_registerPostType(): void
+/**
+ * Atalho "Adicionar novo" no submenu.
+ */
+add_action('admin_menu', 'polvor_registerAddNewSubmenu', 20);
+function polvor_registerAddNewSubmenu(): void
 {
-   $labels =  [
-      'name'                  => _x('polvor - Shortcodes', 'Post Type General Name'),
-      'singular_name'         => _x('Shortcode', 'Post Type Singular Name'),
-      'menu_name'             => __('Shortcodes'),
-   ];
-   $args = [
-      'label'                 => 'Shortcodes',
-      'labels'                => $labels,
-      'supports'              => ['title'],
-      'hierarchical'          => false,
-      'public'                => false,
-      'show_ui'               => true,
-      'show_in_menu'          => 'admin.php?page=polvor-external-posts',
-      'show_in_admin_bar'     => false,
-      'show_in_nav_menus'     => false,
-      'can_export'            => false,
-      'has_archive'           => false,
-      'exclude_from_search'   => true,
-      'publicly_queryable'    => false,
-      'capability_type'       => 'page',
-   ];
-   register_post_type('polvor_shortcode', $args);
+   add_submenu_page(
+      'polvor-external-posts',
+      'Novo shortcode',
+      'Novo shortcode',
+      'edit_pages',
+      'post-new.php?post_type=' . ExternalPostsShortcode::POST_TYPE
+   );
 }
 
-add_action('add_meta_boxes', 'polvor_registerPostTypeMetaBoxes');
+add_action('add_meta_boxes_' . ExternalPostsShortcode::POST_TYPE, 'polvor_registerPostTypeMetaBoxes');
 function polvor_registerPostTypeMetaBoxes(): void
 {
-   add_meta_box(
-      'polvor-config',
-      'Configurações do Shortcode',
-      'displayShortcodeConfigMetaBox',
-      'polvor_shortcode'
-   );
+   add_meta_box('polvor-config', 'Configurações', 'displayShortcodeConfigMetaBox', ExternalPostsShortcode::POST_TYPE, 'normal', 'high');
+   add_meta_box('polvor-side', 'Como usar', 'polvor_displayShortcodeSideMetaBox', ExternalPostsShortcode::POST_TYPE, 'side', 'high');
 }
 
-add_filter('manage_polvor_shortcode_posts_columns', 'polvor_registerShortcodeColumns');
-function polvor_registerShortcodeColumns(array $cols)
+add_filter('enter_title_here', 'polvor_titlePlaceholder', 10, 2);
+function polvor_titlePlaceholder(string $text, WP_Post $post): string
 {
-   $cols = [
-      'cb'         => $cols['cb'],
-      'title'      => $cols['title'],
-      'domain'      => 'Site',
-      'type'      => 'Tipo de Post',
-      'style'      => 'Estilo',
-      'shortcode'   => 'Shortcode',
-   ];
+   return $post->post_type === ExternalPostsShortcode::POST_TYPE ? 'Nome interno (ex.: Notícias do blog na home)' : $text;
+}
 
-   return $cols;
+/* Listagem ---------------------------------------------------------------- */
+
+add_filter('manage_polvor_shortcode_posts_columns', 'polvor_registerShortcodeColumns');
+function polvor_registerShortcodeColumns(array $cols): array
+{
+   return [
+      'cb'        => $cols['cb'] ?? '',
+      'title'     => $cols['title'] ?? 'Título',
+      'domain'    => 'Site',
+      'template'  => 'Template',
+      'cache'     => 'Cache',
+      'shortcode' => 'Shortcode',
+   ];
 }
 
 add_action('manage_polvor_shortcode_posts_custom_column', 'polvor_populateShortcodeColumns', 10, 2);
-function polvor_populateShortcodeColumns($col, $post_id)
+function polvor_populateShortcodeColumns(string $col, int $postId): void
 {
-   $sc = new ExternalPostsShortcode($post_id);
+   $sc = new ExternalPostsShortcode($postId);
 
-   switch ($col):
+   switch ($col) {
       case 'domain':
-         echo ucwords($sc->__get('domain'));
+         $domain = (string) $sc->get('domain');
+         if ($domain) {
+            printf(
+               '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a><br><span class="description">%s</span>',
+               esc_url($domain),
+               esc_html(ExternalPostsApi::host($domain)),
+               esc_html((string) $sc->get('type'))
+            );
+         } else {
+            echo '<span class="description">Não configurado</span>';
+         }
          break;
-      case 'type':
-         echo ucwords($sc->__get('type'));
+
+      case 'template':
+         $tpl = PolvorTemplates::get((string) $sc->get('theme'));
+         echo esc_html($tpl['label']);
+         if ($tpl['layout'] !== 'magazine') {
+            echo '<br><span class="description">' . ($sc->get('style') === 'slider' ? 'Carrossel' : 'Grade') . '</span>';
+         }
          break;
-      case 'style':
-         echo ucwords($sc->__get('style'));
+
+      case 'cache':
+         $status = polvor_cacheStatus($sc);
+         printf(
+            '<span class="polvor-badge %s" title="%s">%s</span>',
+            esc_attr($status['class']),
+            esc_attr($status['detail']),
+            esc_html($status['label'])
+         );
          break;
+
       case 'shortcode':
-         echo '<input type="text" class="large-text" readonly value=\'' . $sc . '\'>';
+         printf(
+            '<div class="polvor-copy"><input type="text" readonly value="%1$s" aria-label="Shortcode"><button type="button" class="button polvor-copy__btn" data-copy="%1$s">Copiar</button></div>',
+            esc_attr((string) $sc)
+         );
          break;
-   endswitch;
+   }
+}
+
+add_filter('post_row_actions', 'polvor_rowActions', 10, 2);
+function polvor_rowActions(array $actions, WP_Post $post): array
+{
+   if ($post->post_type !== ExternalPostsShortcode::POST_TYPE || !current_user_can('edit_post', $post->ID)) {
+      return $actions;
+   }
+
+   unset($actions['inline hide-if-no-js']);
+
+   $url = wp_nonce_url(
+      admin_url('admin-post.php?action=polvor_refresh&id=' . (int) $post->ID),
+      'polvor_refresh_' . (int) $post->ID
+   );
+   $actions['polvor_refresh'] = '<a href="' . esc_url($url) . '">Atualizar posts agora</a>';
+
+   return $actions;
+}
+
+/* Avisos ------------------------------------------------------------------ */
+
+add_action('admin_notices', 'polvor_adminNotices');
+function polvor_adminNotices(): void
+{
+   if (!polvor_isPluginScreen() || empty($_GET['polvor_msg'])) { // phpcs:ignore WordPress.Security.NonceVerification
+      return;
+   }
+
+   $messages = [
+      'refreshed' => ['success', 'Posts atualizados.'],
+      'failed'    => ['error', 'Não foi possível atualizar os posts agora. A cópia anterior continua no ar.'],
+      'flushed'   => ['success', 'Cache limpo. Os shortcodes serão atualizados em segundo plano nos próximos minutos.'],
+   ];
+
+   $key = sanitize_key(wp_unslash($_GET['polvor_msg'])); // phpcs:ignore WordPress.Security.NonceVerification
+   if (isset($messages[$key])) {
+      printf(
+         '<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
+         esc_attr($messages[$key][0]),
+         esc_html($messages[$key][1])
+      );
+   }
 }

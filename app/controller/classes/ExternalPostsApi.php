@@ -1,325 +1,475 @@
-<?php defined('ABSPATH') || exit('No direct script access allowed');
+<?php defined('ABSPATH') || exit;
 
+/**
+ * Comunicação com a API REST do site externo.
+ *
+ * Todas as requisições usam wp_safe_remote_get(), que bloqueia endereços
+ * internos (localhost, rede privada) e evita que o plugin seja usado para
+ * sondar a rede do servidor.
+ */
 class ExternalPostsApi
 {
+   /** Tipos de post internos do WordPress que não fazem sentido listar. */
+   private const IGNORED_TYPES = [
+      'attachment', 'nav_menu_item', 'wp_block', 'wp_template', 'wp_template_part',
+      'wp_navigation', 'wp_global_styles', 'wp_font_family', 'wp_font_face',
+   ];
+
+   private const MAX_RESPONSE_BYTES = 8 * MB_IN_BYTES;
+
    private $domain;
    private $type;
-   private $updatePeriod;
-   private $ID;
    private $categoryNames = [];
-   
-   public function __construct(string $domain, string $type, int $updatePeriod, int $ID=null)
+
+   /**
+    * @param string|null $domain
+    * @param string|null $type
+    * @param mixed       $updatePeriod Ignorado, mantido por compatibilidade.
+    * @param mixed       $ID           Ignorado, mantido por compatibilidade.
+    */
+   public function __construct($domain, $type = 'posts', $updatePeriod = null, $ID = null)
    {
-      $this->domain        = $this->formatDomain($domain);
-      $this->type          = $type;
-      $this->updatePeriod  = $updatePeriod;
-      $this->ID            = $ID;
-   }
-
-   public static function getPostTypes(string $domain = null)
-   {
-      $domain     = self::formatDomain($domain);
-      $endpoint   = 'wp-json/wp/v2/types';
-
-      $test       = wp_remote_get($domain . $endpoint);
-
-      if (!self::isAvailable($test)) return null;
-
-      return json_decode(wp_remote_retrieve_body($test), true);
-   }
-
-   public function getPosts(int $per_page = null, string $search = null, string $categories = null)
-   {
-      $categories = $this->normalizeCategoriesParam($categories);
-
-      error_log("-------------------- \n", 3, "/var/www/html/wp-content/debug.log");
-      error_log(date('d/m/Y h:i:s')." - Pegou posts do cache $this->ID \n", 3, "/var/www/html/wp-content/debug.log");
-      #error_log(print_r("Pegou posts do cache $this->ID", true));
-      /*if (get_current_user_id() == 8) {
-         echo "AQUI";
-         echo get_transient($this->getCacheNameJob());
-         echo "AQUI";
-         echo "<br/>";
-         echo "<pre>";
-         print_r(unserialize(get_transient($this->getCacheNameJob())));
-         echo "</pre>";
-      }*/
-
-      // se o cache expirou d� start em um job que ir� fazer a busca dos posts
-      $cacheJob = unserialize(get_transient($this->getCacheNameJob()));
-
-      error_log("cacheJob name -> ". $this->getCacheNameJob() ."\n", 3, "/var/www/html/wp-content/debug.log");
-      error_log("cacheJob -> ". json_encode($cacheJob) ."\n", 3, "/var/www/html/wp-content/debug.log");
-      error_log("cacheJob -> ". get_transient($this->getCacheNameJob()) ."\n", 3, "/var/www/html/wp-content/debug.log");
-
-      if (empty($cacheJob)) {
-         wp_schedule_single_event(time() + 2, 'find_posts_api', array('ID' => $this->ID));
-
-         error_log("cacheJob name -> ". $this->getCacheNameJob() ."\n", 3, "/var/www/html/wp-content/debug.log");
-         // cria uma entrada no cache com o tempo de expira��o cadastrado na API
-         set_transient($this->getCacheNameJob(), serialize(array()), (60*30)); // 30 min expira��o
-         #set_transient($this->getCacheNameJob(), serialize(array()), $this->updatePeriod);
-         #set_transient($this->getCacheNameJob(), serialize(array()), 60);
-      }
-
-      // retorna os posts do cache
-      $posts = $this->getPostsCache($per_page, $search, $categories);
-      if (!empty($posts)) return $posts;
-
-      // se n�o houverem posts no cache executa a busca e retona os posts
-      return $this->getPostsJob($per_page, $search, $categories);
+      $this->domain = self::normalizeDomain((string) $domain);
+      $this->type   = preg_replace('/[^A-Za-z0-9_\-]/', '', (string) $type) ?: 'posts';
    }
 
    /**
-    * Sempre faz a busca na API, m�todo usado pelo JOB.
-    * @param int|null $per_page
-    * @param string|null $search
-    * @param string|null $categories
-    * @return array|mixed|null
+    * Retorna a URL base com barra no final, ou '' se for inválida.
     */
-   public function getPostsJob(int $per_page = null, string $search = null, string $categories = null)
+   public static function normalizeDomain(string $domain): string
    {
-      $categories = $this->normalizeCategoriesParam($categories);
+      $domain = trim($domain);
+      if ($domain === '') {
+         return '';
+      }
 
-      error_log(date('d/m/Y h:i:s')." - Executou $this->ID \n", 3, "/var/www/html/wp-content/debug.log");
-      #error_log(print_r("Executou $this->ID", true));
-      $this->deletePostsCache();
+      if (!preg_match('#^https?://#i', $domain)) {
+         $domain = 'https://' . ltrim($domain, '/');
+      }
 
-      $per_page   = $per_page   ? $per_page : 9;
-      $search     = $search     ? $search   : '';
-      $categories = $categories ? $categories   : '';
+      $domain = esc_url_raw($domain, ['http', 'https']);
+      $parts  = $domain ? wp_parse_url($domain) : false;
+      if (!$parts || empty($parts['host'])) {
+         return '';
+      }
 
-      $domain     = $this->domain;
-      $postType   = $this->type;
+      // Descarta query/fragment e um eventual "/wp-json" colado pelo usuário.
+      $path = isset($parts['path']) ? preg_replace('#/wp-json.*$#i', '', $parts['path']) : '';
+      $base = strtolower($parts['scheme']) . '://' . strtolower($parts['host']);
+      $base .= isset($parts['port']) ? ':' . (int) $parts['port'] : '';
 
-      $endpoint   = 'wp-json/wp/v2/' . $postType . '/';
-      $endpoint  .= ($per_page)   ? '?per_page=' . $per_page : '';
-      $endpoint  .= ($search)     ? '&search='   . $search   : '';
-      $endpoint  .= ($categories) ? '&categories=' . $categories : '';
-      $endpoint  .= '&_embed=wp:term';
-
-      $test       = wp_remote_get($domain . $endpoint);
-
-      if (!$this->isAvailable($test)) return null;
-
-      $posts      = json_decode(wp_remote_retrieve_body($test), true);
-      $posts      = array_map(array($this, 'formatPost'), $posts);
-
-      $this->setPostsCache($posts, $per_page, $search, $categories);
-
-      return $posts;
+      return trailingslashit($base . rtrim((string) $path, '/'));
    }
 
-   public static function deletePostsCache(): void
+   public static function host(string $domain): string
    {
-      error_log(date('d/m/Y h:i:s')." - Executou deletePostsCache \n", 3, "/var/www/html/wp-content/debug.log");
-      global $wpdb;
-      $table = $wpdb->prefix . 'options';
-      $req   = "DELETE FROM $table WHERE `option_name` LIKE '%polvor_posts_cache%'";
-
-      $wpdb->query($req);
+      $host = wp_parse_url($domain, PHP_URL_HOST);
+      return $host ? (string) $host : '';
    }
 
-   private function getPostsCache(int $per_page = null, string $search = null, string $categories = null): array
+   /**
+    * GET em uma rota da API (ex.: "wp/v2/types").
+    * Tenta /wp-json/ e, se o site usar links permanentes "simples", ?rest_route=.
+    *
+    * @return array|WP_Error
+    */
+   public static function get(string $domain, string $route, array $args = [], int $timeout = 10)
    {
-      $cache  = $this->getCacheName();
-      $cache .= ($per_page) ? '_per_page_' . $per_page : '';
-      $cache .= ($search) ? '_search_' . $search : '';
-      $cache .= ($categories) ? '_categories_' . md5($categories) : '';
+      if ($domain === '') {
+         return new WP_Error('polvor_no_domain', 'Nenhum site configurado.');
+      }
 
-      /*if (get_current_user_id() == 8) {
-         echo $cache;
-      }*/
-
-      $cache = get_transient($cache);
-      return ($cache) ? unserialize($cache) : [];
-   }
-
-   private function setPostsCache(array $posts, int $per_page = null, string $search = null, string $categories = null): bool
-   {
-      $cache   = $this->getCacheName();
-      $cache .= ($per_page) ? '_per_page_' . $per_page : '';
-      $cache .= ($search) ? '_search_' . $search : '';
-      $cache .= ($categories) ? '_categories_' . md5($categories) : '';
-
-      # parametro expiration setado como zero para n�o expirar nunca
-      # set_transient($cache, serialize($posts), $this->updatePeriod);
-      set_transient($cache, serialize($posts), 0);
-      return true;
-   }
-
-   private static function isAvailable($request): bool
-   {
-      return wp_remote_retrieve_response_code($request) === 200;
-   }
-
-   private function getCacheNameJob(): string
-   {
-      $cacheName  = 'polvor_posts_cache';
-      $cacheName .= '_period_validate';
-      $cacheName .= '_' . $this->ID;
-
-      return $cacheName;
-   }
-
-   private function getCacheName(): string
-   {
-      $cacheName  = 'polvor_posts_cache';
-      $cacheName .= '_' . $this->getDomainHost();
-      $cacheName .= '_' . $this->type;
-      $cacheName .= '_' . $this->ID;
-
-      return $cacheName;
-   }
-
-   private static function formatDomain(string $domain): string
-   {
-      $domain   = (substr($domain, -1) === '/') ? $domain : $domain . '/';
-      return $domain;
-   }
-
-   private function getDomainHost(): string
-   {
-      $data = parse_url($this->domain);
-      return $data['host'];
-   }
-
-   private function formatPost(array $post): StdClass
-   {
-      $hasThumbnail = isset($post['_links']['wp:featuredmedia'][0]);
-      $data = [
-         'ID'            => $post['id'],
-         'post_date'     => $post['date'],
-         'post_title'    => $post['title']['rendered'],
-         'permalink'     => $post['link'],
-         'post_content'  => $post['content']['rendered'],
-         'excerpt'       => $post['excerpt']['rendered'],
-         'post_thumbnail' => ($hasThumbnail) ? $this->getPostThumbnail($post['_links']['wp:featuredmedia'][0]['href']) : null,
-         'post_category' => $this->getPostCategory($post),
+      $args  = array_map('rawurlencode', array_map('strval', $args));
+      $route = ltrim($route, '/');
+      $urls  = [
+         add_query_arg($args, $domain . 'wp-json/' . $route),
+         add_query_arg(array_merge(['rest_route' => '/' . $route], $args), $domain),
       ];
 
-      return (object) $data;
-   }
+      $last = null;
+      foreach ($urls as $url) {
+         $response = self::safeRequest($url, $timeout);
 
-   private function getPostThumbnail(string $url)
-   {
-      $test = wp_remote_get($url);
-      if (!$this->isAvailable($test)) return null;
+         if (is_wp_error($response)) {
+            return $response;
+         }
 
-      $img  = json_decode(wp_remote_retrieve_body($test), true);
+         $code = (int) wp_remote_retrieve_response_code($response);
+         $body = json_decode(wp_remote_retrieve_body($response), true);
 
-      //echo "<pre>";
-      //print_r($img);
-      //echo "</pre>";
-      //die;
+         if ($code === 200 && is_array($body)) {
+            return $body;
+         }
 
-      $res = (object) [
-         'url'       => $img['source_url'],
-         'title'     => $img['title']['rendered'],
-         'alt_text'  => $img['alt_text'],
-      ];
+         $last = $code === 200
+            ? new WP_Error('polvor_bad_json', 'O site respondeu, mas não com dados da API do WordPress.')
+            : new WP_Error('polvor_http_' . $code, sprintf('O site respondeu com o código %d.', $code));
 
-      return $res;
-   }
-
-   private function getPostCategory(array $post): ?string
-   {
-      if (isset($post['_embedded']['wp:term']) && is_array($post['_embedded']['wp:term'])) {
-         foreach ($post['_embedded']['wp:term'] as $termsGroup) {
-            if (!is_array($termsGroup)) {
-               continue;
-            }
-
-            foreach ($termsGroup as $term) {
-               if (isset($term['taxonomy']) && $term['taxonomy'] === 'category' && !empty($term['name'])) {
-                  return $term['name'];
-               }
-            }
+         // Só vale tentar o formato alternativo se a rota não foi encontrada.
+         if ($code !== 404) {
+            break;
          }
       }
 
-      if (isset($post['categories'][0])) {
-         return $this->getCategoryNameById((int) $post['categories'][0]);
-      }
-
-      return null;
+      return $last;
    }
 
-   private function getCategoryNameById(int $categoryId): ?string
+   /**
+    * GET que segue redirecionamentos na mão, validando o destino a cada salto.
+    *
+    * @return array|WP_Error
+    */
+   private static function safeRequest(string $url, int $timeout)
    {
-      if ($categoryId <= 0) {
-         return null;
+      for ($hop = 0; $hop <= 3; $hop++) {
+         if (!self::isPublicUrl($url)) {
+            return new WP_Error('polvor_blocked_host', 'Esse endereço aponta para uma rede interna e foi bloqueado por segurança.');
+         }
+
+         $response = wp_safe_remote_get($url, [
+            'timeout'             => $timeout,
+            'redirection'         => 0,
+            'limit_response_size' => self::MAX_RESPONSE_BYTES,
+            'headers'             => ['Accept' => 'application/json'],
+            'user-agent'          => 'Polvor External Posts/' . POLVOR_VERSION . '; ' . home_url('/'),
+         ]);
+
+         if (is_wp_error($response)) {
+            return $response;
+         }
+
+         $code     = (int) wp_remote_retrieve_response_code($response);
+         $location = (string) wp_remote_retrieve_header($response, 'location');
+         if ($code < 300 || $code >= 400 || $location === '') {
+            return $response;
+         }
+
+         $url = WP_Http::make_absolute_url($location, $url);
       }
 
-      if (isset($this->categoryNames[$categoryId])) {
-         return $this->categoryNames[$categoryId];
-      }
-
-      $endpoint = 'wp-json/wp/v2/categories/' . $categoryId;
-      $test = wp_remote_get($this->domain . $endpoint);
-      if (!$this->isAvailable($test)) {
-         $this->categoryNames[$categoryId] = null;
-         return null;
-      }
-
-      $cat = json_decode(wp_remote_retrieve_body($test), true);
-      $name = isset($cat['name']) ? $cat['name'] : null;
-      $this->categoryNames[$categoryId] = $name;
-
-      return $name;
+      return new WP_Error('polvor_too_many_redirects', 'O site redirecionou vezes demais.');
    }
 
-   private function normalizeCategoriesParam(?string $categories): ?string
+   /**
+    * Bloqueia loopback e faixas reservadas, inclusive 169.254.x.x, usada pelos
+    * serviços de metadata de nuvem (AWS, GCP), que o WordPress não bloqueia.
+    */
+   private static function isPublicUrl(string $url): bool
    {
-      $categories = is_string($categories) ? trim($categories) : '';
-      if ($categories === '') {
+      $parts = wp_parse_url($url);
+      if (empty($parts['host']) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)) {
+         return false;
+      }
+
+      $host = trim($parts['host'], '[]');
+
+      /** Libera hosts internos, útil só em desenvolvimento. */
+      if (apply_filters('polvor_allow_internal_host', false, $host)) {
+         return true;
+      }
+
+      $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+      if ($ip === $host && !filter_var($host, FILTER_VALIDATE_IP)) {
+         // Não resolveu aqui: o wp_safe_remote_get() faz a checagem dele.
+         return strtolower($host) !== 'localhost';
+      }
+
+      // Redes privadas (10.x, 192.168.x...) já são barradas pelo wp_safe_remote_get(),
+      // que respeita o filtro http_request_host_is_external. Aqui ficam as reservadas.
+      return (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_RES_RANGE);
+   }
+
+   /**
+    * Tipos de post públicos do site externo: [rest_base => nome].
+    * Resultado guardado por 6 horas.
+    */
+   public static function getPostTypes(?string $domain = null): ?array
+   {
+      $domain = self::normalizeDomain((string) $domain);
+      if ($domain === '') {
          return null;
       }
 
-      // O endpoint de categorias só funciona no tipo padrão "posts".
-      if ($this->type !== 'posts') {
+      $cacheKey = 'polvor_types_' . md5($domain);
+      $cached   = get_transient($cacheKey);
+      if (is_array($cached)) {
+         return $cached;
+      }
+
+      $types = self::get($domain, 'wp/v2/types', [], 8);
+      if (is_wp_error($types)) {
          return null;
       }
 
-      $parts = array_filter(array_map('trim', explode(',', $categories)));
-      if (empty($parts)) {
-         return null;
-      }
-
-      $ids = [];
-      foreach ($parts as $part) {
-         if (is_numeric($part)) {
-            $ids[] = (int) $part;
+      $options = [];
+      foreach ($types as $slug => $type) {
+         if (!is_array($type) || empty($type['rest_base']) || in_array($slug, self::IGNORED_TYPES, true)) {
             continue;
          }
-
-         $resolved = $this->resolveCategoryIdBySlug(sanitize_title($part));
-         if ($resolved) {
-            $ids[] = $resolved;
+         $base = preg_replace('/[^A-Za-z0-9_\-]/', '', (string) $type['rest_base']);
+         if ($base !== '') {
+            $options[$base] = isset($type['name']) ? sanitize_text_field((string) $type['name']) : $base;
          }
+      }
+
+      if ($options) {
+         set_transient($cacheKey, $options, 6 * HOUR_IN_SECONDS);
+      }
+
+      return $options ?: null;
+   }
+
+   /**
+    * Categorias mais usadas do site externo.
+    *
+    * @return array|WP_Error
+    */
+   public static function getCategories(string $domain)
+   {
+      $domain = self::normalizeDomain($domain);
+      $cats   = self::get($domain, 'wp/v2/categories', [
+         'per_page' => 100,
+         'orderby'  => 'count',
+         'order'    => 'desc',
+         '_fields'  => 'id,name,slug,count',
+      ], 8);
+
+      if (is_wp_error($cats)) {
+         return $cats;
+      }
+
+      $out = [];
+      foreach ($cats as $cat) {
+         if (!is_array($cat) || empty($cat['slug'])) {
+            continue;
+         }
+         $out[] = [
+            'id'    => (int) ($cat['id'] ?? 0),
+            'slug'  => sanitize_title((string) $cat['slug']),
+            'name'  => sanitize_text_field(html_entity_decode((string) ($cat['name'] ?? ''), ENT_QUOTES, 'UTF-8')),
+            'count' => (int) ($cat['count'] ?? 0),
+         ];
+      }
+
+      return $out;
+   }
+
+   /**
+    * Busca e normaliza os posts. Sempre vai na API (sem cache).
+    *
+    * @return array|WP_Error Lista de posts como arrays.
+    */
+   public function fetchPosts(int $perPage = 9, string $search = '', string $categories = '', int $timeout = 10)
+   {
+      $args = [
+         'per_page' => max(1, min(100, $perPage)),
+         // Imagem e termos vêm junto, numa única requisição.
+         '_embed'   => 'wp:featuredmedia,wp:term',
+      ];
+
+      if ($search !== '') {
+         $args['search'] = $search;
+      }
+
+      $categories = $this->normalizeCategories($categories);
+      if ($categories) {
+         $args['categories'] = $categories;
+      }
+
+      $posts = self::get($this->domain, 'wp/v2/' . $this->type, $args, $timeout);
+      if (is_wp_error($posts)) {
+         return $posts;
+      }
+
+      if (!wp_is_numeric_array($posts)) {
+         return new WP_Error('polvor_bad_response', 'A resposta do site não é uma lista de posts.');
+      }
+
+      $out = [];
+      foreach ($posts as $post) {
+         if (is_array($post) && isset($post['id'])) {
+            $out[] = $this->formatPost($post);
+         }
+      }
+
+      return $out;
+   }
+
+   /**
+    * @deprecated 2.0.0 Use PolvorFeed::flushAll().
+    */
+   public static function deletePostsCache(): void
+   {
+      PolvorFeed::flushAll();
+   }
+
+   /**
+    * Converte o post da API em um array enxuto e já sanitizado.
+    * O HTML passa pelo wp_kses_post aqui, uma vez, em vez de a cada exibição.
+    */
+   private function formatPost(array $post): array
+   {
+      $link = isset($post['link']) ? esc_url_raw((string) $post['link'], ['http', 'https']) : '';
+      $cats = $this->postCategories($post);
+
+      return [
+         'ID'              => (int) $post['id'],
+         'post_date'       => isset($post['date']) ? sanitize_text_field((string) $post['date']) : '',
+         'post_title'      => wp_kses_post((string) ($post['title']['rendered'] ?? '')),
+         'permalink'       => $link,
+         'post_content'    => wp_kses_post((string) ($post['content']['rendered'] ?? '')),
+         'excerpt'         => wp_kses_post((string) ($post['excerpt']['rendered'] ?? '')),
+         'post_thumbnail'  => $this->postThumbnail($post),
+         'post_category'   => $cats ? $cats[0] : null,
+         'post_categories' => $cats,
+      ];
+   }
+
+   private function postThumbnail(array $post): ?array
+   {
+      $media = $post['_embedded']['wp:featuredmedia'][0] ?? null;
+
+      if (!is_array($media) || empty($media['source_url']) || isset($media['code'])) {
+         // Jetpack expõe a imagem direto no post.
+         $url = isset($post['jetpack_featured_media_url']) ? esc_url_raw((string) $post['jetpack_featured_media_url'], ['http', 'https']) : '';
+         return $url ? ['url' => $url, 'title' => '', 'alt_text' => '', 'width' => 0, 'height' => 0, 'srcset' => ''] : null;
+      }
+
+      $full = [
+         'url'    => esc_url_raw((string) $media['source_url'], ['http', 'https']),
+         'width'  => (int) ($media['media_details']['width'] ?? 0),
+         'height' => (int) ($media['media_details']['height'] ?? 0),
+      ];
+
+      $sizes = [];
+      $ratio = ($full['width'] && $full['height']) ? $full['width'] / $full['height'] : 0;
+      foreach ((array) ($media['media_details']['sizes'] ?? []) as $name => $size) {
+         if (!is_array($size) || empty($size['source_url']) || empty($size['width']) || empty($size['height'])) {
+            continue;
+         }
+         $w = (int) $size['width'];
+         $h = (int) $size['height'];
+         // Recortes (ex.: thumbnail 150x150) não entram no srcset.
+         if ($ratio && abs(($w / $h) - $ratio) > 0.02) {
+            continue;
+         }
+         $url = esc_url_raw((string) $size['source_url'], ['http', 'https']);
+         if ($url) {
+            $sizes[(string) $name] = ['url' => $url, 'width' => $w, 'height' => $h];
+         }
+      }
+
+      // Imagem principal: "large" ou "medium_large", que costumam bastar para cards.
+      $main = $sizes['large'] ?? $sizes['medium_large'] ?? $full;
+      if (!$main['url']) {
+         return null;
+      }
+
+      $candidates = $sizes;
+      if ($full['url'] && $full['width']) {
+         $candidates['full'] = $full;
+      }
+      $srcset = [];
+      foreach ($candidates as $c) {
+         if ($c['width'] > 0 && !isset($srcset[$c['width']])) {
+            $srcset[$c['width']] = $c['url'] . ' ' . $c['width'] . 'w';
+         }
+      }
+      ksort($srcset);
+
+      return [
+         'url'      => $main['url'],
+         'width'    => (int) $main['width'],
+         'height'   => (int) $main['height'],
+         'srcset'   => count($srcset) > 1 ? implode(', ', $srcset) : '',
+         'title'    => sanitize_text_field(html_entity_decode((string) ($media['title']['rendered'] ?? ''), ENT_QUOTES, 'UTF-8')),
+         'alt_text' => sanitize_text_field((string) ($media['alt_text'] ?? '')),
+      ];
+   }
+
+   private function postCategories(array $post): array
+   {
+      $names = [];
+
+      foreach ((array) ($post['_embedded']['wp:term'] ?? []) as $group) {
+         foreach ((array) $group as $term) {
+            if (is_array($term) && ($term['taxonomy'] ?? '') === 'category' && !empty($term['name'])) {
+               $names[] = sanitize_text_field(html_entity_decode((string) $term['name'], ENT_QUOTES, 'UTF-8'));
+            }
+         }
+      }
+
+      // Sem _embed (alguns sites bloqueiam): resolve só a primeira categoria.
+      if (!$names && !empty($post['categories'][0])) {
+         $name = $this->categoryName((int) $post['categories'][0]);
+         if ($name) {
+            $names[] = $name;
+         }
+      }
+
+      return array_values(array_unique($names));
+   }
+
+   private function categoryName(int $id): ?string
+   {
+      if ($id <= 0) {
+         return null;
+      }
+      if (!array_key_exists($id, $this->categoryNames)) {
+         $cat = self::get($this->domain, 'wp/v2/categories/' . $id, ['_fields' => 'name'], 5);
+         $this->categoryNames[$id] = (!is_wp_error($cat) && !empty($cat['name']))
+            ? sanitize_text_field(html_entity_decode((string) $cat['name'], ENT_QUOTES, 'UTF-8'))
+            : null;
+      }
+      return $this->categoryNames[$id];
+   }
+
+   /**
+    * Aceita IDs ou slugs separados por vírgula e devolve IDs.
+    * O filtro de categorias só existe no tipo padrão "posts".
+    */
+   private function normalizeCategories(string $categories): string
+   {
+      $categories = trim($categories);
+      if ($categories === '' || $this->type !== 'posts') {
+         return '';
+      }
+
+      $ids   = [];
+      $slugs = [];
+      foreach (array_filter(array_map('trim', explode(',', $categories))) as $part) {
+         if (ctype_digit($part)) {
+            $ids[] = (int) $part;
+         } else {
+            $slugs[] = sanitize_title($part);
+         }
+      }
+
+      if ($slugs) {
+         $cacheKey = 'polvor_cats_' . md5($this->domain . implode(',', $slugs));
+         $resolved = get_transient($cacheKey);
+
+         if (!is_array($resolved)) {
+            $resolved = [];
+            $found    = self::get($this->domain, 'wp/v2/categories', [
+               'slug'     => implode(',', $slugs),
+               'per_page' => 100,
+               '_fields'  => 'id',
+            ], 8);
+            if (!is_wp_error($found)) {
+               foreach ($found as $cat) {
+                  if (!empty($cat['id'])) {
+                     $resolved[] = (int) $cat['id'];
+                  }
+               }
+               set_transient($cacheKey, $resolved, DAY_IN_SECONDS);
+            }
+         }
+
+         $ids = array_merge($ids, $resolved);
       }
 
       $ids = array_values(array_unique(array_filter($ids)));
-      return !empty($ids) ? implode(',', $ids) : null;
-   }
-
-   private function resolveCategoryIdBySlug(string $slug): ?int
-   {
-      if ($slug === '') {
-         return null;
-      }
-
-      $endpoint = 'wp-json/wp/v2/categories?slug=' . rawurlencode($slug) . '&per_page=1';
-      $test = wp_remote_get($this->domain . $endpoint);
-      if (!$this->isAvailable($test)) {
-         return null;
-      }
-
-      $cats = json_decode(wp_remote_retrieve_body($test), true);
-      if (!is_array($cats) || empty($cats[0]['id'])) {
-         return null;
-      }
-
-      return (int) $cats[0]['id'];
+      return $ids ? implode(',', $ids) : '';
    }
 }

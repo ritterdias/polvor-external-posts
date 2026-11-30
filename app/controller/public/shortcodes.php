@@ -1,35 +1,68 @@
-<?php defined('ABSPATH') || exit('No direct script access allowed');
+<?php defined('ABSPATH') || exit;
 
 add_shortcode('polvor-grid', 'displayExternalPostsGrid');
-function displayExternalPostsGrid($atts)
+
+/**
+ * [polvor-grid id="123"]
+ */
+function displayExternalPostsGrid($atts): string
 {
-    wp_enqueue_style('polvor-flickity');
-    wp_enqueue_style('polvor-public');
-    wp_enqueue_script('polvor-flickity');
-    wp_enqueue_script('polvor-public');
+   $a  = shortcode_atts(['id' => 0], $atts, 'polvor-grid');
+   $id = absint($a['id']);
+   $sc = new ExternalPostsShortcode($id);
 
-    $a = shortcode_atts([
-        'id'     => null,
-    ], $atts);
+   if (!$id || !$sc->isValid()) {
+      return polvor_adminNotice('Shortcode não encontrado. Confira o ID em Posts Externos > Shortcodes.');
+   }
 
-    if(!$a['id']) return '<p>polvor: Por favor, informe o ID do shortcode para exibir</p>';
+   if (!$sc->get('domain')) {
+      return polvor_adminNotice('Este shortcode ainda não tem um site configurado.');
+   }
 
-    $sc     = new ExternalPostsShortcode((int) $a['id']); // usado na view
-    $polvor   = new ExternalPostsApi($sc->__get('domain'), $sc->__get('type'), $sc->__get('updatePeriod'), $a['id']);
-    $posts  = $polvor->getPosts($sc->__get('per_page'), $sc->__get('search'), $sc->__get('categories')); // usado na view
+   $entry = PolvorFeed::getEntry($sc);
+   $posts = PolvorFeed::hydrate($entry['posts']);
 
-    ob_start();
-    $themeFileSpec  = get_stylesheet_directory() . '/polvor/polvor-grid-'. $sc->ID .'.php';
-    $themeFile      = get_stylesheet_directory() . '/polvor/polvor-grid.php';
-    $pluginFile     = POLVOR_PATH . '/app/view/public/polvor-grid.php';
+   if (!$posts && !empty($entry['error'])) {
+      // Visitante não vê nada; quem administra vê o motivo.
+      return polvor_adminNotice('Não foi possível carregar os posts: ' . $entry['error']);
+   }
 
-    if(file_exists($themeFileSpec)): 
-        require $themeFileSpec;
-    elseif(file_exists($themeFile)):
-        require $themeFile;
-    else: 
-        require $pluginFile;
-    endif;
+   polvor_enqueueAssetsFor($sc);
 
-    return ob_get_clean();
+   return polvor_render($sc, $posts);
+}
+
+/**
+ * Monta o HTML usando o template do tema (se houver) ou o do plugin.
+ *
+ * Ordem de busca:
+ *   1. seu-tema/polvor/polvor-grid-{ID}.php
+ *   2. seu-tema/polvor/polvor-grid.php
+ *   3. plugin/app/view/public/polvor-grid.php
+ */
+function polvor_render(ExternalPostsShortcode $sc, array $posts): string
+{
+   $file = locate_template([
+      'polvor/polvor-grid-' . (int) $sc->ID . '.php',
+      'polvor/polvor-grid.php',
+   ]);
+   if (!$file) {
+      $file = POLVOR_PATH . '/app/view/public/polvor-grid.php';
+   }
+
+   $file = apply_filters('polvor_template_file', $file, $sc);
+
+   ob_start();
+   (static function () use ($file, $sc, $posts) {
+      require $file;
+   })();
+   return (string) ob_get_clean();
+}
+
+function polvor_adminNotice(string $message): string
+{
+   if (!current_user_can('edit_pages')) {
+      return '';
+   }
+   return '<p class="polvor__notice" role="alert" style="padding:12px 16px;border-left:4px solid #d63638;background:#fcf0f1;color:#1d2327;font-size:14px"><strong>Posts Externos:</strong> ' . esc_html($message) . '</p>';
 }
