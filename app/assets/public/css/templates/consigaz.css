@@ -1,0 +1,104 @@
+/* Template: Consigaz (mesmos seletores da versão 1.x) */
+
+.polvor__container .polvor__box {
+  box-sizing: border-box;
+  border-radius: 16px;
+  overflow: visible;
+  height: 100%;
+  display: flex;
+  flex-flow: column;
+}
+.polvor__container .polvor__box * {
+  margin: 0;
+  padding: 0;
+}
+.polvor__container .polvor__box .polvor__box-image {
+  border-radius: 28px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.polvor__container .polvor__box .polvor__box-image a,
+.polvor__container .polvor__box .polvor__box-image img {
+  display: block;
+}
+.polvor__container .polvor__box .polvor__box-image img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.polvor__container .polvor__box .polvor__box-image:hover img {
+  transform: scale(1.03);
+}
+.polvor__container .polvor__box .polvor__box-content {
+  padding: 0 4px;
+  background: transparent;
+  flex-grow: 1;
+  color: #1f2d4f;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-title {
+  margin-bottom: 10px;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-title h4 {
+  font-family: "Flexo Font", Sans-serif;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 800;
+  color: #244085;
+  margin: 0;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-title a:hover,
+.polvor__container .polvor__box .polvor__box-content .polvor__box-title a:focus {
+  text-decoration: underline;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-description p {
+  margin-bottom: 12px;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-short-description {
+  margin: 0 0 8px;
+  color: #000;
+  font-family: "Inter", sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-date {
+  margin: 0 0 8px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-category {
+  display: inline-block;
+  background-color: #00a6d6;
+  color: #fff;
+  padding: 2px 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-btn {
+  padding: 10px 24px;
+  color: #fff;
+  background-color: var(--polvor-accent, #203f8f);
+  transition: filter 0.3s ease, transform 0.3s ease;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+.polvor__container .polvor__box .polvor__box-content .polvor__box-btn:hover,
+.polvor__container .polvor__box .polvor__box-content .polvor__box-btn:focus {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  text-decoration: none;
+}

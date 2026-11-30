@@ -1,0 +1,219 @@
+/* Template: Destaque */
+
+.polvor__container .polvor__row.polvor__layout--magazine {
+  display: grid;
+  grid-auto-flow: row dense;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: calc(var(--polvor-gap) * 0.8) var(--polvor-gap);
+  margin: 0;
+}
+
+.polvor__container .polvor__row.polvor__layout--magazine > .polvor__col {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.polvor__container .polvor__row.polvor__layout--magazine > .polvor__col--featured {
+  grid-column: 1;
+  grid-row: span var(--polvor-span, 3);
+}
+
+@media (max-width: 48em) {
+  .polvor__container .polvor__row.polvor__layout--magazine {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .polvor__container .polvor__row.polvor__layout--magazine > .polvor__col--featured {
+    grid-row: auto;
+  }
+}
+
+/* Post em destaque */
+.polvor-mag--featured {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 100%;
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--polvor-accent, #7c3aed), #111827);
+  color: #fff;
+}
+
+.polvor-mag__media img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s ease;
+}
+
+.polvor-mag--featured::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.88) 100%);
+}
+
+.polvor-mag--featured:hover .polvor-mag__media img {
+  transform: scale(1.05);
+}
+
+.polvor-mag__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: clamp(20px, 3vw, 36px);
+}
+
+.polvor-mag__chip {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--polvor-accent, #7c3aed);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.polvor-mag__title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.polvor-mag__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.polvor-mag__title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.polvor-mag--featured:focus-within {
+  outline: 3px solid var(--polvor-accent, #7c3aed);
+  outline-offset: 3px;
+}
+
+.polvor-mag__title a:focus-visible {
+  outline: none;
+}
+
+.polvor-mag__text {
+  max-width: 60ch;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.polvor-mag__text p {
+  margin: 0;
+}
+
+.polvor-mag__date {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.85rem;
+}
+
+/* Demais posts */
+.polvor-mag:not(.polvor-mag--featured) {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: calc(var(--polvor-gap) * 0.8);
+  border-bottom: 1px solid rgba(17, 24, 39, 0.1);
+  height: 100%;
+}
+
+.polvor-mag__thumb {
+  display: block;
+  flex: 0 0 104px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #eef1f5;
+}
+
+.polvor-mag__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.polvor-mag:hover .polvor-mag__thumb img {
+  transform: scale(1.08);
+}
+
+.polvor-mag__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.polvor-mag__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.76rem;
+}
+
+.polvor-mag__cat {
+  color: var(--polvor-accent, #7c3aed);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.polvor-mag__small-title {
+  margin: 0;
+  color: #111827;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.polvor-mag__small-title a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.polvor-mag__small-title a:hover,
+.polvor-mag__small-title a:focus-visible {
+  color: var(--polvor-accent, #7c3aed);
+}
+
+.polvor-mag__excerpt {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #4b5563;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

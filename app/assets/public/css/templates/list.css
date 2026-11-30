@@ -1,0 +1,112 @@
+/* Template: Lista */
+
+.polvor__theme--list .polvor__row .polvor__col {
+  margin-bottom: 0;
+}
+
+.polvor-list {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  height: 100%;
+  padding: 18px 0;
+  border-bottom: 1px solid rgba(17, 24, 39, 0.1);
+}
+
+.polvor-list__media {
+  display: block;
+  flex: 0 0 112px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #eef1f5;
+}
+
+.polvor-list__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.polvor-list:hover .polvor-list__media img {
+  transform: scale(1.08);
+}
+
+.polvor-list__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.polvor-list__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.78rem;
+}
+
+.polvor-list__cat {
+  color: var(--polvor-accent, #0d9488);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.polvor-list__title {
+  margin: 0;
+  color: #111827;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.polvor-list__title a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.polvor-list__title a:hover,
+.polvor-list__title a:focus-visible {
+  color: var(--polvor-accent, #0d9488);
+}
+
+.polvor-list__text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #4b5563;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.polvor-list__text p,
+.polvor-list__content p {
+  margin: 0 0 0.5em;
+}
+
+.polvor-list__content {
+  color: #4b5563;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.polvor-list__more {
+  align-self: flex-start;
+  color: var(--polvor-accent, #0d9488);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 30em) {
+  .polvor-list__media { flex-basis: 84px; }
+}

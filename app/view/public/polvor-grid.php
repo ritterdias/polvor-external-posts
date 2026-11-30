@@ -1,107 +1,76 @@
-<?php if (isset($posts) && isset($sc)) : ?>
-    <?php
-    $display = $sc->__get('display');
-    $display = is_array($display) ? $display : [];
-    $classes = trim((string) $sc->__get('classes'));
-    $style = $sc->__get('style') ?: 'grid';
-    $theme = $sc->__get('theme') ?: 'consigaz';
+<?php defined('ABSPATH') || exit;
+/**
+ * Template principal do shortcode.
+ *
+ * Para customizar, copie este arquivo para:
+ *   seu-tema/polvor/polvor-grid.php        (todos os shortcodes)
+ *   seu-tema/polvor/polvor-grid-{ID}.php   (um shortcode específico)
+ *
+ * Variáveis disponíveis:
+ * @var ExternalPostsShortcode $sc     Configurações do shortcode.
+ * @var object[]               $posts  Posts já normalizados e sanitizados.
+ */
 
-    if (!function_exists('polvor_excerpt_short')) {
-        function polvor_excerpt_short(string $html): string
-        {
-            $text = wp_strip_all_tags($html);
-            $text = html_entity_decode(trim($text), ENT_QUOTES, 'UTF-8');
-            if ($text === '') {
-                return '';
+if (!isset($sc, $posts)) {
+   return;
+}
+
+$theme      = PolvorTemplates::exists((string) $sc->get('theme')) ? (string) $sc->get('theme') : 'consigaz';
+$tpl        = PolvorTemplates::get($theme);
+$isMagazine = $tpl['layout'] === 'magazine';
+$isSlider   = !$isMagazine && $sc->get('style') === 'slider';
+$colLg      = max(1, min(6, (int) $sc->get('col_lg')));
+$colSm      = max(1, min(6, (int) $sc->get('col_sm')));
+$display    = $sc->display();
+$linkAttrs  = polvor_link_attrs($sc);
+$cardFile   = PolvorTemplates::cardFile($theme);
+$show       = static function (string $field) use ($display): bool {
+   return in_array($field, $display, true);
+};
+
+$classes = ['polvor__container', 'polvor__theme--' . $theme, 'polvor__layout-' . ($isMagazine ? 'magazine' : ($isSlider ? 'slider' : 'grid'))];
+foreach (preg_split('/\s+/', (string) $sc->get('classes')) as $class) {
+   if ($class !== '') {
+      $classes[] = sanitize_html_class($class);
+   }
+}
+
+$accent = sanitize_hex_color((string) $sc->get('accent'));
+$vars   = $accent ? '--polvor-accent:' . $accent . ';' : '';
+?>
+<div class="<?= esc_attr(implode(' ', $classes)) ?>" id="polvor-<?= (int) $sc->ID ?>"<?= $vars ? ' style="' . esc_attr($vars) . '"' : '' ?>>
+   <?php if (!$posts) : ?>
+      <p class="polvor__empty">Nenhum post encontrado.</p>
+   <?php else : ?>
+
+      <?php if ($isSlider) : ?>
+      <div class="polvor__slider-wrap">
+      <?php endif; ?>
+
+      <div class="polvor__row<?= $isSlider ? ' polvor__slider' : '' ?><?= $isMagazine ? ' polvor__layout--magazine' : '' ?>"
+         <?php if ($isSlider) : ?>
+            role="region" aria-roledescription="carrossel" aria-label="Posts" tabindex="0"
+            data-autoplay="<?= $sc->isEnabled('autoplay') ? 6000 : 0 ?>"
+         <?php endif; ?>>
+         <?php foreach (array_values($posts) as $index => $post) : ?>
+            <?php
+            if ($isMagazine) {
+               $colClass = $index === 0 ? 'polvor__col polvor__col--featured' : 'polvor__col';
+               $colStyle = $index === 0 ? '--polvor-span:' . max(1, min(3, count($posts) - 1)) : '';
+            } else {
+               $colClass = 'polvor__col large-' . $colLg . ' small-' . $colSm;
+               $colStyle = '';
             }
+            ?>
+            <div class="<?= esc_attr($colClass) ?>"<?= $colStyle ? ' style="' . esc_attr($colStyle) . '"' : '' ?>>
+               <?php include $cardFile; ?>
+            </div>
+         <?php endforeach; ?>
+      </div>
 
-            return mb_strimwidth($text, 0, 50, '...');
-        }
-    }
-    ?>
-    <div class="polvor__container polvor__theme--<?= esc_attr($theme) ?> <?= esc_attr($classes) ?>" id="polvor-<?= (int) $sc->ID ?>">
-        <div class="polvor__row <?= ($style === 'slider' && count($posts) > 3) ? 'polvor__slider' : '' ?>">
-            <?php if(!empty($posts)): ?>
-                <?php foreach ($posts as $post): ?>
-                    <div class="polvor__col large-<?= (int) $sc->__get('col_lg') ?> small-<?= (int) $sc->__get('col_sm') ?>">
+      <?php if ($isSlider) : ?>
+      </div>
+      <?php endif; ?>
 
-                        <?php if($theme === 'artools'): ?>
-
-                        <div class="polvor__box polvor__box--artools" id="polvor-post-<?= (int) $post->ID ?>">
-                            <?php if($post->post_thumbnail && in_array('post_thumbnail', $display)): ?>
-                                <img class="polvor__artools-img"
-                                     src="<?= esc_url($post->post_thumbnail->url) ?>"
-                                     alt="<?= esc_attr($post->post_thumbnail->alt_text ? $post->post_thumbnail->alt_text : $post->post_thumbnail->title) ?>"
-                                     loading="lazy" decoding="async">
-                            <?php endif; ?>
-                            <?php if(in_array('post_title', $display)): ?>
-                                <div class="polvor__artools-content">
-                                    <h4 class="polvor__artools-title">
-                                        <a href="<?= esc_url($post->permalink) ?>" target="_blank" rel="noopener"><?= wp_kses_post($post->post_title) ?></a>
-                                    </h4>
-                                </div>
-                            <?php endif; ?>
-                            <div class="polvor__artools-footer">
-                                <a href="<?= esc_url($post->permalink) ?>" target="_blank" class="polvor__artools-btn" rel="noopener">LER MAIS</a>
-                            </div>
-                        </div>
-
-                        <?php else: ?>
-
-                        <div class="polvor__box" id="polvor-post-<?= (int) $post->ID ?>">
-                            <?php if($post->post_thumbnail && in_array('post_thumbnail', $display)): ?>
-                                <div class="polvor__box-image">
-                                    <a href="<?= esc_url($post->permalink) ?>" target="_blank" rel="noopener">
-                                        <img src="<?= esc_url($post->post_thumbnail->url) ?>" alt="<?= esc_attr($post->post_thumbnail->alt_text ? $post->post_thumbnail->alt_text : $post->post_thumbnail->title) ?>" loading="lazy" decoding="async">
-                                    </a>
-                                </div>
-                            <?php endif; ?>
-                            <div class="polvor__box-content">
-                                <?php if(in_array('post_category', $display) && !empty($post->post_category)): ?>
-                                    <p class="polvor__box-category"><?= esc_html($post->post_category) ?></p>
-                                <?php endif; ?>
-
-                                <?php if(in_array('post_title', $display)): ?>
-                                    <div class="polvor__box-title">
-                                        <h4><a href="<?= esc_url($post->permalink) ?>" target="_blank" rel="noopener"><?= wp_kses_post($post->post_title) ?></a></h4>
-                                    </div>
-                                <?php endif; ?>
-
-                                <?php if(in_array('short_description', $display)): ?>
-                                    <?php $shortDescription = polvor_excerpt_short((string) $post->excerpt); ?>
-                                    <?php if($shortDescription): ?>
-                                        <p class="polvor__box-short-description"><?= esc_html($shortDescription) ?></p>
-                                    <?php endif; ?>
-                                <?php endif; ?>
-
-                                <div class="polvor__box-description">
-
-                                    <?php if(in_array('post_content', $display)): ?>
-                                        <?= $post->post_content ?>
-                                    <?php endif; ?>
-                                    <?php if(in_array('excerpt', $display)): ?>
-                                        <?= $post->excerpt ?>
-                                    <?php endif; ?>
-
-                                    <?php if(in_array('button', $display)): ?>
-                                        <a href="<?= esc_url($post->permalink) ?>" target="_blank" class="polvor__box-btn" rel="noopener">Leia agora</a>
-                                    <?php endif; ?>
-
-                                </div>
-                            </div>
-                        </div>
-
-                        <?php endif; ?>
-
-                    </div>
-                <?php endforeach; ?>
-            <?php else : ?>
-                <div class="col text-center" style="width: 100%; flex-basis: 100%">
-                    <p>Nenhum post localizado.</p>
-                </div>
-            <?php endif; ?>
-        </div>
-    </div>
-<?php else : ?>
-    <p>Nenhum post localizado.</p>
-<?php endif; ?>
+   <?php endif; ?>
+</div>
